@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业微信AI智能助手 - 交互演示</title>
+    <style>
+        /* XEDS 设计系统变量 */
+        :root {
+            /* 品牌色 */
+            --brand-primary: #1472ff;
+            --brand-hover: #3d8bff;
+            --brand-active: #0d5fd9;
+
+            /* 背景色 */
+            --bg-page: #f5f7fa;
+            --bg-white: #ffffff;
+            --bg-hover: #f0f2f5;
+            --bg-selected: #e8f0fe;
+
+            /* 边框色 */
+            --border-default: #ebebeb;
+            --border-light: #e5e5e5;
+            --border-dark: #d9d9d9;
+
+            /* 文字色 */
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --text-tertiary: #999999;
+
+            /* 状态色 */
+            --success: #52c41a;
+            --warning: #faad14;
+            --error: #f5222d;
+            --processing: #1472ff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', sans-serif;
+            font-size: 14px;
+            line-height: 20px;
+            background: var(--bg-page);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* 原型标注标签 */
+        .proto-label {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+        }
+
+        .main-container {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        /* 左侧对话区域 */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-page);
+            min-width: 0;
+            transition: all 0.3s ease;
+        }
+
+        .chat-area.expanded {
+            padding-right: 0;
+        }
+
+        /* 对话头部 */
+        .chat-header {
+            height: 56px;
+            background: var(--bg-white);
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            position: relative;
+        }
+
+        .sidebar-toggle {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: var(--bg-hover);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            transition: all 0.2s;
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--border-default);
+        }
+
+        .sidebar-toggle svg {
+            width: 18px;
+            height: 18px;
+            fill: var(--text-secondary);
+            transition: transform 0.3s;
+        }
+
+        .sidebar-toggle.active svg {
+            transform: rotate(180deg);
+        }
+
+        .chat-header-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 4px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .chat-header-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-header-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .chat-header-tags {
+            display: flex;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .chat-tag {
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 2px;
+            background: #fff3e0;
+            color: var(--warning);
+        }
+
+        .chat-tag.vip {
+            background: #fce4ec;
+            color: #e91e63;
+        }
+
+        /* 对话内容区 */
+        .chat-messages {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 4px;
+            background: #ddd;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .message-content {
+            max-width: 400px;
+            margin: 0 12px;
+        }
+
+        .message-bubble {
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.5;
+            background: var(--bg-white);
+            color: var(--text-primary);
+            word-wrap: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: #95ec69;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+        }
+
+        .message.user .message-time {
+            text-align: right;
+        }
+
+        /* AI消息样式 */
+        .message.ai .message-bubble {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-left: 3px solid #1472ff;
+        }
+
+        /* 输入区域 */
+        .chat-input {
+            background: #fff;
+            border-top: 1px solid #e5e5e5;
+            padding: 10px 16px;
+        }
+
+        .input-toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .toolbar-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: #f5f5f5;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .toolbar-btn:hover {
+            background: #e8e8e8;
+        }
+
+        .toolbar-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: #666;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-box {
+            flex: 1;
+            min-height: 40px;
+            max-height: 120px;
+            padding: 10px 14px;
+            border: 1px solid #e5e5e5;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            line-height: 1.5;
+        }
+
+        .input-box:focus {
+            border-color: #1472ff;
+        }
+
+        .send-btn {
+            width: 70px;
+            height: 40px;
+            border-radius: 6px;
+            border: none;
+            background: #1472ff;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #0d5fd9;
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 右侧AI侧边栏 */
+        .ai-sidebar {
+            width: 380px;
+            background: #fff;
+            border-left: 1px solid #e5e5e5;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .ai-sidebar.collapsed {
+            width: 0;
+            border-left: none;
+        }
+
+        .sidebar-header {
+            height: 56px;
+            border-bottom: 1px solid #e5e5e5;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            background: linear-gradient(135deg, #1472ff 0%, #4285f4 100%);
+            flex-shrink: 0;
+        }
+
+        .sidebar-back-btn {
+            width: 28px;
+            height: 28px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            transition: all 0.2s;
+        }
+
+        .sidebar-back-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .sidebar-back-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: #fff;
+        }
+
+        .ai-sidebar.collapsed .sidebar-header {
+            opacity: 0;
+        }
+
+        .sidebar-header-icon {
+            width: 28px;
+            height: 28px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+        }
+
+        .sidebar-header-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: #fff;
+        }
+
+        .sidebar-header-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #fff;
+        }
+
+        .sidebar-header-badge {
+            margin-left: auto;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* 侧边栏内容 */
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .ai-sidebar.collapsed .sidebar-content {
+            display: none;
+        }
+
+        /* 用户信息卡片 */
+        .user-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e8f0fe 100%);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .user-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .user-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin-right: 12px;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: #1a1a1a;
+        }
+
+        .user-id {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .user-stage {
+            background: #e8f0fe;
+            color: #1472ff;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        /* CRM信息 */
+        .crm-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .crm-item {
+            background: #fff;
+            border-radius: 6px;
+            padding: 8px 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .crm-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .crm-label {
+            font-size: 11px;
+            color: #666;
+        }
+
+        .crm-value {
+            font-size: 13px;
+            color: #1a1a1a;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        /* 功能区块 */
+        .section {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .section:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            padding: 12px 14px;
+            background: #fafafa;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .section-header:hover {
+            background: #f5f5f5;
+        }
+
+        .section-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .section-icon.summary { background: #e3f2fd; }
+        .section-icon.emotion { background: #fce4ec; }
+        .section-icon.tag { background: #e8f5e9; }
+        .section-icon.suggest { background: #fff3e0; }
+        .section-icon.ai-reply { background: #e3f2fd; }
+
+        /* AI智能回复模块 */
+        .ai-reply-input-wrap {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .ai-reply-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #e5e5e5;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .ai-reply-input:focus {
+            border-color: #1472ff;
+        }
+
+        .ai-reply-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #1472ff 0%, #4285f4 100%);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .ai-reply-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(20, 114, 255, 0.3);
+        }
+
+        .ai-reply-btn.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .ai-reply-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .ai-reply-item {
+            background: #f8f9fa;
+            border: 1px solid #ebebeb;
+            border-radius: 8px;
+            padding: 12px;
+            transition: all 0.2s;
+        }
+
+        .ai-reply-item:hover {
+            border-color: #1472ff;
+            box-shadow: 0 2px 8px rgba(20, 114, 255, 0.1);
+        }
+
+        .ai-reply-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .ai-reply-tag {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #e3f2fd;
+            color: #1472ff;
+        }
+
+        .ai-reply-tag.hot {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .ai-reply-scene {
+            font-size: 11px;
+            color: #666;
+        }
+
+        .ai-reply-content {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #fff;
+            border-radius: 6px;
+            border: 1px solid #eee;
+        }
+
+        .ai-reply-content.editing {
+            border: 1px solid #1472ff;
+            outline: none;
+        }
+
+        .ai-reply-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .ai-action-btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+
+        .ai-action-btn.edit {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .ai-action-btn.edit:hover {
+            background: #e5e5e5;
+            color: #333;
+        }
+
+        .ai-action-btn.use {
+            background: #1472ff;
+            color: #fff;
+        }
+
+        .ai-action-btn.use:hover {
+            background: #0d5fd9;
+        }
+
+        .ai-reply-empty {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .ai-reply-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #666;
+            font-size: 13px;
+        }
+
+        .ai-reply-loading::after {
+            content: '';
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e5e5e5;
+            border-top-color: #1472ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .section-title {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1a1a1a;
+        }
+
+        .section-arrow {
+            color: #999;
+            font-size: 12px;
+            transition: transform 0.3s;
+        }
+
+        .section.collapsed .section-arrow {
+            transform: rotate(-90deg);
+        }
+
+        .section-content {
+            padding: 14px;
+            display: block;
+        }
+
+        .section.collapsed .section-content {
+            display: none;
+        }
+
+        /* 对话总结 */
+        .summary-text {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .summary-highlight {
+            display: inline;
+            background: #fff9c4;
+            padding: 1px 2px;
+            border-radius: 2px;
+        }
+
+        .summary-meta {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #eee;
+        }
+
+        .meta-item {
+            font-size: 12px;
+            color: #666;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .meta-item:hover {
+            background: #f0f0f0;
+        }
+
+        /* 情绪分析 */
+        .emotion-chart {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .emotion-bar {
+            flex: 1;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .emotion-positive {
+            background: #52c41a;
+            transition: width 0.5s ease;
+        }
+
+        .emotion-neutral {
+            background: #ff9800;
+            transition: width 0.5s ease;
+        }
+
+        .emotion-negative {
+            background: #f5222d;
+            transition: width 0.5s ease;
+        }
+
+        .emotion-legend {
+            display: flex;
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 11px;
+            color: #666;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .legend-item:hover {
+            background: #f0f0f0;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        .emotion-score {
+            text-align: center;
+            margin-left: 16px;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #52c41a;
+            transition: all 0.3s;
+        }
+
+        .score-label {
+            font-size: 11px;
+            color: #666;
+        }
+
+        /* 用户标签 */
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tag:hover {
+            transform: scale(1.05);
+        }
+
+        .tag.intent-high {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .tag.intent-medium {
+            background: #fff8e1;
+            color: #f57c00;
+        }
+
+        .tag.product {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .tag.behavior {
+            background: #fce4ec;
+            color: #c2185b;
+        }
+
+        .tag.source {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .tag.ai-badge {
+            background: #fff;
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-size: 10px;
+            color: #1472ff;
+        }
+
+        /* 销售阶段 */
+        .sales-stage {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .stage-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            cursor: pointer;
+            padding: 8px 4px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .stage-item:hover {
+            background: #f5f5f5;
+        }
+
+        .stage-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ddd;
+            margin-bottom: 6px;
+            transition: all 0.3s;
+        }
+
+        .stage-dot.active {
+            background: #1472ff;
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.2);
+            transform: scale(1.2);
+        }
+
+        .stage-dot.passed {
+            background: #52c41a;
+        }
+
+        .stage-label {
+            font-size: 10px;
+            color: #999;
+        }
+
+        .stage-label.active {
+            color: #1472ff;
+            font-weight: 500;
+        }
+
+        /* 跟进建议 */
+        .suggestion-item {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .suggestion-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .suggestion-item:hover {
+            background: #f0f0f0;
+        }
+
+        .suggestion-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .suggestion-priority {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .priority-high {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .priority-medium {
+            background: #fff8e1;
+            color: #f57c00;
+        }
+
+        .suggestion-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1a1a1a;
+        }
+
+        .suggestion-desc {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .suggestion-action {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            border: 1px solid #1472ff;
+            background: #fff;
+            color: #1472ff;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: #e8f0fe;
+        }
+
+        .action-btn.primary {
+            background: #1472ff;
+            color: #fff;
+        }
+
+        .action-btn.primary:hover {
+            background: #0d5fd9;
+        }
+
+        /* 底部操作栏 */
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid #eee;
+            background: #fafafa;
+            flex-shrink: 0;
+        }
+
+        .ai-sidebar.collapsed .sidebar-footer {
+            display: none;
+        }
+
+        /* 自动同步状态 */
+        .sync-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #666;
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 6px;
+        }
+
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #52c41a;
+            animation: pulse 2s infinite;
+        }
+
+        .sync-dot.active {
+            background: #52c41a;
+        }
+
+        .sync-time {
+            color: #999;
+            font-size: 11px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 快捷回复 */
+        .quick-replies {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-reply {
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border-radius: 16px;
+            font-size: 12px;
+            color: #333;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .quick-reply:hover {
+            background: #e0e0e0;
+        }
+
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: #333;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* 输入中状态 */
+        .typing-indicator {
+            display: none;
+            padding: 8px 12px;
+            background: #fff;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+
+        .typing-indicator.show {
+            display: flex;
+            align-items: center;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: #999;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* 标签编辑弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: #f0f0f0;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            color: #666;
+        }
+
+        .tag-input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #e5e5e5;
+            border-radius: 6px;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .tag-input:focus {
+            outline: none;
+            border-color: #1472ff;
+        }
+
+        .preset-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .preset-tag {
+            padding: 6px 12px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-tag:hover {
+            background: #e0e0e0;
+        }
+
+        .preset-tag.selected {
+            background: #1472ff;
+            color: #fff;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .modal-btn.cancel {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .modal-btn.confirm {
+            background: #1472ff;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="proto-label">原型状态: 交互演示</div>
+    <div class="main-container">
+        <!-- 左侧对话区域 -->
+        <div class="chat-area" id="chatArea">
+            <div class="chat-header">
+                <button class="sidebar-toggle active" id="sidebarToggle">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+                    </svg>
+                </button>
+                <div class="chat-header-avatar"></div>
+                <div class="chat-header-info">
+                    <div class="chat-header-name">李小姐</div>
+                    <div class="chat-header-tags">
+                        <span class="chat-tag">高意向</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">您好，我想咨询一下你们的新款护肤品套装，最近看到朋友圈在推，感觉挺不错的</div>
+                        <div class="message-time">今天 14:23</div>
+                    </div>
+                </div>
+
+                <div class="message user">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">您好李小姐！很高兴您对我们的产品感兴趣~ 您看到的是我们的「焕颜修护套装」吗？这款是我们今年的明星产品，特别适合秋冬季节使用呢</div>
+                        <div class="message-time">今天 14:25</div>
+                    </div>
+                </div>
+
+                <div class="message">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">对对，就是那款！我皮肤有点敏感，不确定能不能用，而且价格好像是899那个？有点小贵...</div>
+                        <div class="message-time">今天 14:28</div>
+                    </div>
+                </div>
+
+                <div class="message user">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">完全理解您的顾虑！这款产品采用的是温和植物配方，敏感肌友好，很多客户反馈都很好呢~ 价格方面，我们现在有活动，老客户可以享受85折优惠，而且送价值199的精美礼盒</div>
+                        <div class="message-time">今天 14:30</div>
+                    </div>
+                </div>
+
+                <div class="message">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">嗯...优惠力度还可以，但我还想再对比一下其他品牌，能不能先发我详细的产品介绍？我考虑几天</div>
+                        <div class="message-time">今天 14:32</div>
+                    </div>
+                </div>
+
+                <!-- 输入中提示 -->
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <span style="margin-left: 8px; font-size: 12px; color: #999;">AI正在分析...</span>
+                </div>
+            </div>
+
+            <div class="chat-input">
+                <div class="quick-replies">
+                    <button class="quick-reply" onclick="sendQuickReply('好的，我马上给您发送')">好的，马上发</button>
+                    <button class="quick-reply" onclick="sendQuickReply('感谢您的耐心等待，产品资料已发送，请查收~')">发送资料</button>
+                    <button class="quick-reply" onclick="sendQuickReply('有任何问题随时联系我哦~')">礼貌结束</button>
+                </div>
+                <div class="input-toolbar">
+                    <button class="toolbar-btn" title="发送图片">
+                        <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                    </button>
+                    <button class="toolbar-btn" title="发送文件">
+                        <svg viewBox="0 0 24 24"><path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/></svg>
+                    </button>
+                    <button class="toolbar-btn" title="表情">
+                        <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/></svg>
+                    </button>
+                </div>
+                <div class="input-wrapper">
+                    <textarea class="input-box" id="messageInput" placeholder="输入消息，按Enter发送..." rows="1"></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧AI侧边栏 -->
+        <div class="ai-sidebar" id="aiSidebar">
+            <div class="sidebar-header">
+                <button class="sidebar-back-btn" onclick="goBack()" title="返回上一级">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                    </svg>
+                </button>
+                <div class="sidebar-header-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                    </svg>
+                </div>
+                <div class="sidebar-header-title">AI销售</div>
+                <span class="sidebar-header-badge">实时分析中</span>
+            </div>
+
+            <div class="sidebar-content" id="sidebarContent">
+                <!-- 用户信息卡片 -->
+                <div class="user-card">
+                    <div class="user-card-header">
+                        <div class="user-avatar"></div>
+                        <div class="user-info">
+                            <div class="user-name">李小姐</div>
+                            <div class="user-id">客户ID: C20231201</div>
+                        </div>
+                        <div class="user-stage" id="userStage">评估阶段</div>
+                    </div>
+                    <div class="crm-info">
+                        <div class="crm-item" onclick="showToast('查看消费明细')">
+                            <div class="crm-label">累计消费</div>
+                            <div class="crm-value">¥3,680</div>
+                        </div>
+                        <div class="crm-item" onclick="showToast('查看订单记录')">
+                            <div class="crm-label">订单次数</div>
+                            <div class="crm-value">5次</div>
+                        </div>
+                        <div class="crm-item" onclick="showToast('查看跟进记录')">
+                            <div class="crm-label">跟进人</div>
+                            <div class="crm-value">张小美</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 对话智能总结 -->
+                <div class="section" id="sectionSummary">
+                    <div class="section-header" onclick="toggleSection('sectionSummary')">
+                        <div class="section-icon summary">📝</div>
+                        <div class="section-title">对话智能总结</div>
+                        <span class="section-arrow">▼</span>
+                    </div>
+                    <div class="section-content">
+                        <div class="summary-text" id="summaryText">
+                            客户咨询<span class="summary-highlight">「焕颜修护套装」</span>，对产品<span class="summary-highlight">功效和价格</span>存在顾虑。已提及敏感肌需求，对85折优惠表示认可，但<span class="summary-highlight">希望对比其他品牌</span>后再决定。
+                        </div>
+                        <div class="summary-meta">
+                            <span class="meta-item" onclick="addTag('护肤套装')">📍 关键需求: 护肤套装</span>
+                            <span class="meta-item" onclick="showToast('预算: 800-1000元')">💰 预算区间: 800-1000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI智能回复 -->
+                <div class="section" id="sectionAIReply">
+                    <div class="section-header" onclick="toggleSection('sectionAIReply')">
+                        <div class="section-icon ai-reply">🤖</div>
+                        <div class="section-title">AI智能回复</div>
+                        <span class="section-arrow">▼</span>
+                    </div>
+                    <div class="section-content">
+                        <div class="ai-reply-input-wrap">
+                            <input type="text" class="ai-reply-input" id="aiReplyInput" placeholder="输入问题，AI将为您生成回复话术...">
+                            <button class="ai-reply-btn" onclick="generateAIReply()">
+                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                            </button>
+                        </div>
+                        <div class="ai-reply-list" id="aiReplyList">
+                            <div class="ai-reply-item">
+                                <div class="ai-reply-header">
+                                    <span class="ai-reply-tag">场景推荐</span>
+                                    <span class="ai-reply-scene">客户询问产品详情</span>
+                                </div>
+                                <div class="ai-reply-content" id="aiContent0" contenteditable="false">李小姐，这款「焕颜修护套装」是我们的明星产品，特别适合秋冬季节使用。温和植物配方，敏感肌也很适用。现在购买还送价值199的精美礼盒呢~</div>
+                                <div class="ai-reply-actions">
+                                    <button class="ai-action-btn edit" onclick="editAIReply('aiContent0', this)">
+                                        <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                        编辑
+                                    </button>
+                                    <button class="ai-action-btn use" onclick="useAIReply('aiContent0')">使用此回复</button>
+                                </div>
+                            </div>
+                            <div class="ai-reply-item">
+                                <div class="ai-reply-header">
+                                    <span class="ai-reply-tag hot">热门推荐</span>
+                                    <span class="ai-reply-scene">客户犹豫价格</span>
+                                </div>
+                                <div class="ai-reply-content" id="aiContent1" contenteditable="false">我理解您的顾虑，这款产品虽然价格稍高，但效果真的很好，很多客户用完都回购。而且现在有85折优惠，算下来性价比很高呢~</div>
+                                <div class="ai-reply-actions">
+                                    <button class="ai-action-btn edit" onclick="editAIReply('aiContent1', this)">
+                                        <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                        编辑
+                                    </button>
+                                    <button class="ai-action-btn use" onclick="useAIReply('aiContent1')">使用此回复</button>
+                                </div>
+                            </div>
+                            <div class="ai-reply-item">
+                                <div class="ai-reply-header">
+                                    <span class="ai-reply-tag">场景推荐</span>
+                                    <span class="ai-reply-scene">客户要对比其他品牌</span>
+                                </div>
+                                <div class="ai-reply-content" id="aiContent2" contenteditable="false">没问题！我这就给您发一份详细的产品对比资料，包括成分、功效和用户评价对比，您看过之后有任何问题随时问我~</div>
+                                <div class="ai-reply-actions">
+                                    <button class="ai-action-btn edit" onclick="editAIReply('aiContent2', this)">
+                                        <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                        编辑
+                                    </button>
+                                    <button class="ai-action-btn use" onclick="useAIReply('aiContent2')">使用此回复</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户情绪分析 -->
+                <div class="section" id="sectionEmotion">
+                    <div class="section-header" onclick="toggleSection('sectionEmotion')">
+                        <div class="section-icon emotion">😊</div>
+                        <div class="section-title">用户情绪分析</div>
+                        <span class="section-arrow">▼</span>
+                    </div>
+                    <div class="section-content">
+                        <div class="emotion-chart">
+                            <div class="emotion-bar">
+                                <div class="emotion-positive" id="emotionPositive" style="width: 65%"></div>
+                                <div class="emotion-neutral" id="emotionNeutral" style="width: 25%"></div>
+                                <div class="emotion-negative" id="emotionNegative" style="width: 10%"></div>
+                            </div>
+                            <div class="emotion-score">
+                                <div class="score-value" id="emotionScore">72</div>
+                                <div class="score-label">情绪指数</div>
+                            </div>
+                        </div>
+                        <div class="emotion-legend">
+                            <div class="legend-item" onclick="showToast('积极情绪: 65%')"><div class="legend-dot" style="background:#52c41a"></div>积极 65%</div>
+                            <div class="legend-item" onclick="showToast('犹豫情绪: 25%')"><div class="legend-dot" style="background:#ff9800"></div>犹豫 25%</div>
+                            <div class="legend-item" onclick="showToast('消极情绪: 10%')"><div class="legend-dot" style="background:#f5222d"></div>消极 10%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户标签画像 -->
+                <div class="section" id="sectionTag">
+                    <div class="section-header" onclick="toggleSection('sectionTag')">
+                        <div class="section-icon tag">🏷️</div>
+                        <div class="section-title">用户标签画像</div>
+                        <span class="section-arrow">▼</span>
+                    </div>
+                    <div class="section-content">
+                        <div class="tags-container" id="tagsContainer">
+                            <span class="tag intent-high" onclick="showToast('标签: 高意向客户')">⭐ 高意向客户 <span class="ai-badge">AI</span></span>
+                            <span class="tag product" onclick="showToast('标签: 护肤品类偏好')">💧 护肤品类偏好</span>
+                            <span class="tag behavior" onclick="showToast('标签: 对比决策型')">🔍 对比决策型</span>
+                            <span class="tag behavior" onclick="showToast('标签: 价格敏感')">💎 价格敏感</span>
+                            <span class="tag source" onclick="showToast('标签: 朋友圈来源')">📱 朋友圈来源</span>
+                            <span class="tag product" onclick="showToast('标签: 敏感肌需求')">🌿 敏感肌需求</span>
+                            <span class="tag intent-medium" onclick="showToast('标签: 考虑期')">⏰ 考虑期</span>
+                        </div>
+                        <button class="action-btn" style="margin-top: 12px; width: 100%;" onclick="openTagModal()">+ 添加标签</button>
+                    </div>
+                </div>
+
+                <!-- 销售阶段 -->
+                <div class="section" id="sectionStage">
+                    <div class="section-header" onclick="toggleSection('sectionStage')">
+                        <div class="section-icon suggest">📊</div>
+                        <div class="section-title">销售阶段</div>
+                        <span class="section-arrow">▼</span>
+                    </div>
+                    <div class="section-content">
+                        <div class="sales-stage">
+                            <div class="stage-item" onclick="setStage(1)">
+                                <div class="stage-dot passed"></div>
+                                <span class="stage-label">认知</span>
+                            </div>
+                            <div class="stage-item" onclick="setStage(2)">
+                                <div class="stage-dot passed"></div>
+                                <span class="stage-label">兴趣</span>
+                            </div>
+                            <div class="stage-item" onclick="setStage(3)">
+                                <div class="stage-dot active"></div>
+                                <span class="stage-label active">评估</span>
+                            </div>
+                            <div class="stage-item" onclick="setStage(4)">
+                                <div class="stage-dot"></div>
+                                <span class="stage-label">决策</span>
+                            </div>
+                            <div class="stage-item" onclick="setStage(5)">
+                                <div class="stage-dot"></div>
+                                <span class="stage-label">成交</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 跟进建议 -->
+                <div class="section" id="sectionSuggest">
+                    <div class="section-header" onclick="toggleSection('sectionSuggest')">
+                        <div class="section-icon suggest">💡</div>
+                        <div class="section-title">智能跟进建议</div>
+                        <span class="section-arrow">▼</span>
+                    </div>
+                    <div class="section-content">
+                        <div class="suggestion-item">
+                            <div class="suggestion-header">
+                                <span class="suggestion-priority priority-high">高优先</span>
+                                <span class="suggestion-title">发送产品对比资料</span>
+                            </div>
+                            <div class="suggestion-desc">客户处于对比阶段，建议发送本品牌与竞品的功效对比表、成分分析、用户评价等资料，突出敏感肌适用优势。</div>
+                            <div class="suggestion-action">
+                                <div class="action-btn" onclick="showToast('正在生成对比文档...')">生成对比文档</div>
+                                <div class="action-btn primary" onclick="sendSuggestion('好的，我马上给您发送产品对比资料和详细的产品介绍，请稍等~')">一键发送</div>
+                            </div>
+                        </div>
+
+                        <div class="suggestion-item">
+                            <div class="suggestion-header">
+                                <span class="suggestion-priority priority-medium">中优先</span>
+                                <span class="suggestion-title">设置跟进提醒</span>
+                            </div>
+                            <div class="suggestion-desc">客户表示"考虑几天"，建议在<strong>48小时后</strong>主动跟进，期间可分享用户真实评价或限时优惠信息。</div>
+                            <div class="suggestion-action">
+                                <div class="action-btn primary" style="width: 100%;" onclick="showToast('已创建48小时跟进提醒')">创建跟进任务</div>
+                            </div>
+                        </div>
+
+                        <div class="suggestion-item">
+                            <div class="suggestion-header">
+                                <span class="suggestion-priority priority-medium">推荐</span>
+                                <span class="suggestion-title">推送专属优惠</span>
+                            </div>
+                            <div class="suggestion-desc">该客户有较强购买意向，可推送专属优惠券(满800减100)，提升转化概率。</div>
+                            <div class="suggestion-action">
+                                <div class="action-btn" onclick="showToast('查看优惠券详情')">查看优惠</div>
+                                <div class="action-btn primary" onclick="sendSuggestion('李小姐，我为您申请了一张专属优惠券，满800减100，有效期30天，您考虑好后随时可以找我下单哦~')">发送优惠券</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="sync-status">
+                    <span class="sync-dot active"></span>
+                    <span id="syncStatus">已自动同步至CRM系统</span>
+                    <span class="sync-time" id="syncTime"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast提示 -->
+    <div class="toast" id="toast"></div>
+
+    <!-- 标签编辑弹窗 -->
+    <div class="modal-overlay" id="tagModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">添加用户标签</div>
+                <button class="modal-close" onclick="closeTagModal()">×</button>
+            </div>
+            <input type="text" class="tag-input" id="newTagInput" placeholder="输入自定义标签...">
+            <div style="margin-bottom: 12px; font-size: 13px; color: #666;">或选择预设标签:</div>
+            <div class="preset-tags">
+                <div class="preset-tag" onclick="selectPresetTag(this, '高预算')">高预算</div>
+                <div class="preset-tag" onclick="selectPresetTag(this, '复购客户')">复购客户</div>
+                <div class="preset-tag" onclick="selectPresetTag(this, '推荐潜力')">推荐潜力</div>
+                <div class="preset-tag" onclick="selectPresetTag(this, '紧急需求')">紧急需求</div>
+                <div class="preset-tag" onclick="selectPresetTag(this, '决策人')">决策人</div>
+                <div class="preset-tag" onclick="selectPresetTag(this, '礼品需求')">礼品需求</div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="closeTagModal()">取消</button>
+                <button class="modal-btn confirm" onclick="addCustomTag()">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 返回上一级
+        function goBack() {
+            // 如果有历史记录则返回，否则提示
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                showToast('返回上一级');
+            }
+        }
+
+        // 侧边栏切换
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const aiSidebar = document.getElementById('aiSidebar');
+
+        sidebarToggle.addEventListener('click', () => {
+            aiSidebar.classList.toggle('collapsed');
+            sidebarToggle.classList.toggle('active');
+        });
+
+        // 区块折叠
+        function toggleSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            section.classList.toggle('collapsed');
+        }
+
+        // 发送消息
+        const messageInput = document.getElementById('messageInput');
+        const chatMessages = document.getElementById('chatMessages');
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 自动调整输入框高度
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            addMessage(text, true);
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+
+            // 模拟AI分析
+            setTimeout(() => {
+                updateAIAnalysis(text);
+            }, 500);
+        }
+
+        function sendQuickReply(text) {
+            addMessage(text, true);
+            messageInput.value = '';
+
+            setTimeout(() => {
+                updateAIAnalysis(text);
+            }, 500);
+        }
+
+        function sendSuggestion(text) {
+            addMessage(text, true);
+            showToast('消息已发送');
+
+            setTimeout(() => {
+                updateAIAnalysis(text);
+            }, 500);
+        }
+
+        function addMessage(text, isUser) {
+            const now = new Date();
+            const timeStr = `今天 ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+            const messageHtml = `
+                <div class="message ${isUser ? 'user' : ''}">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">${text}</div>
+                        <div class="message-time">${timeStr}</div>
+                    </div>
+                </div>
+            `;
+
+            // 移除输入中提示
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.insertAdjacentHTML('beforebegin', messageHtml);
+
+            // 滚动到底部
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 更新AI分析
+        function updateAIAnalysis(newMessage) {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.classList.add('show');
+
+            setTimeout(() => {
+                typingIndicator.classList.remove('show');
+
+                // 更新情绪指数
+                const scoreEl = document.getElementById('emotionScore');
+                const currentScore = parseInt(scoreEl.textContent);
+                let newScore = currentScore;
+
+                if (newMessage.includes('优惠') || newMessage.includes('好的')) {
+                    newScore = Math.min(85, currentScore + Math.floor(Math.random() * 10));
+                } else if (newMessage.includes('考虑') || newMessage.includes('对比')) {
+                    newScore = Math.max(50, currentScore - Math.floor(Math.random() * 5));
+                }
+
+                scoreEl.textContent = newScore;
+
+                // 更新情绪条
+                const positive = 60 + Math.floor(Math.random() * 20);
+                const negative = Math.floor(Math.random() * 10);
+                const neutral = 100 - positive - negative;
+
+                document.getElementById('emotionPositive').style.width = positive + '%';
+                document.getElementById('emotionNeutral').style.width = neutral + '%';
+                document.getElementById('emotionNegative').style.width = negative + '%';
+
+            }, 1500);
+        }
+
+        // 设置销售阶段
+        function setStage(stage) {
+            const stages = document.querySelectorAll('.stage-item');
+            stages.forEach((item, index) => {
+                const dot = item.querySelector('.stage-dot');
+                const label = item.querySelector('.stage-label');
+
+                dot.classList.remove('active', 'passed');
+                label.classList.remove('active');
+
+                if (index + 1 < stage) {
+                    dot.classList.add('passed');
+                } else if (index + 1 === stage) {
+                    dot.classList.add('active');
+                    label.classList.add('active');
+                }
+            });
+
+            const stageNames = ['认知', '兴趣', '评估', '决策', '成交'];
+            document.getElementById('userStage').textContent = stageNames[stage - 1] + '阶段';
+            showToast(`销售阶段已更新为: ${stageNames[stage - 1]}`);
+        }
+
+        // 标签弹窗
+        function openTagModal() {
+            document.getElementById('tagModal').classList.add('show');
+        }
+
+        function closeTagModal() {
+            document.getElementById('tagModal').classList.remove('show');
+            document.getElementById('newTagInput').value = '';
+            document.querySelectorAll('.preset-tag').forEach(tag => tag.classList.remove('selected'));
+        }
+
+        let selectedPresetTag = '';
+
+        function selectPresetTag(el, tag) {
+            document.querySelectorAll('.preset-tag').forEach(t => t.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedPresetTag = tag;
+            document.getElementById('newTagInput').value = tag;
+        }
+
+        function addCustomTag() {
+            const tagText = document.getElementById('newTagInput').value.trim();
+            if (!tagText) {
+                showToast('请输入标签内容');
+                return;
+            }
+
+            addTag(tagText);
+            closeTagModal();
+        }
+
+        function addTag(tagText) {
+            const container = document.getElementById('tagsContainer');
+            const newTag = document.createElement('span');
+            newTag.className = 'tag product';
+            newTag.innerHTML = `🏷️ ${tagText} <span class="ai-badge">新</span>`;
+            newTag.onclick = function() { showToast('标签: ' + tagText); };
+            container.appendChild(newTag);
+            showToast('已添加标签: ' + tagText);
+        }
+
+        // AI智能回复功能
+        const aiReplyTemplates = [
+            {
+                scene: '客户询问产品详情',
+                tag: '场景推荐',
+                content: '李小姐，这款「焕颜修护套装」是我们的明星产品，特别适合秋冬季节使用。温和植物配方，敏感肌也很适用。现在购买还送价值199的精美礼盒呢~'
+            },
+            {
+                scene: '客户犹豫价格',
+                tag: '热门推荐',
+                isHot: true,
+                content: '我理解您的顾虑，这款产品虽然价格稍高，但效果真的很好，很多客户用完都回购。而且现在有85折优惠，算下来性价比很高呢~'
+            },
+            {
+                scene: '客户要对比其他品牌',
+                tag: '场景推荐',
+                content: '没问题！我这就给您发一份详细的产品对比资料，包括成分、功效和用户评价对比，您看过之后有任何问题随时问我~'
+            },
+            {
+                scene: '客户询问优惠活动',
+                tag: '场景推荐',
+                content: '现在正好有活动！老客户可以享受85折优惠，满800还送精美礼品。而且我还可以帮您申请一张专属优惠券，满800减100哦~'
+            },
+            {
+                scene: '客户表示考虑一下',
+                tag: '热门推荐',
+                isHot: true,
+                content: '好的，您慢慢考虑~ 我先把产品资料发给您，有任何问题随时联系我。对了，这款库存不多了，如果您决定要的话记得告诉我哦~'
+            },
+            {
+                scene: '客户询问发货时效',
+                tag: '场景推荐',
+                content: '我们这边发货很快的，一般当天或者隔天就能发出，省内1-2天就能到，省外3-5天左右。下单后我会第一时间通知您快递单号~'
+            }
+        ];
+
+        function generateAIReply() {
+            const input = document.getElementById('aiReplyInput');
+            const listContainer = document.getElementById('aiReplyList');
+            const btn = document.querySelector('.ai-reply-btn');
+            const question = input.value.trim();
+
+            // 显示加载状态
+            btn.classList.add('loading');
+            listContainer.innerHTML = '<div class="ai-reply-loading">AI正在生成回复话术</div>';
+
+            // 模拟AI生成延迟
+            setTimeout(() => {
+                btn.classList.remove('loading');
+
+                // 根据输入问题匹配或随机选择回复
+                let filteredTemplates = aiReplyTemplates;
+                if (question) {
+                    // 简单的关键词匹配
+                    const keywords = {
+                        '价格': ['客户犹豫价格', '客户询问优惠活动'],
+                        '优惠': ['客户询问优惠活动', '客户犹豫价格'],
+                        '对比': ['客户要对比其他品牌'],
+                        '考虑': ['客户表示考虑一下'],
+                        '发货': ['客户询问发货时效'],
+                        '敏感': ['客户询问产品详情']
+                    };
+
+                    for (let key in keywords) {
+                        if (question.includes(key)) {
+                            filteredTemplates = aiReplyTemplates.filter(t => keywords[key].includes(t.scene));
+                            break;
+                        }
+                    }
+                }
+
+                // 渲染回复列表
+                listContainer.innerHTML = filteredTemplates.map((item, index) => `
+                    <div class="ai-reply-item">
+                        <div class="ai-reply-header">
+                            <span class="ai-reply-tag ${item.isHot ? 'hot' : ''}">${item.isHot ? '热门推荐' : item.tag}</span>
+                            <span class="ai-reply-scene">${item.scene}</span>
+                        </div>
+                        <div class="ai-reply-content" id="aiContent${index}" contenteditable="false">${item.content}</div>
+                        <div class="ai-reply-actions">
+                            <button class="ai-action-btn edit" onclick="editAIReply('aiContent${index}', this)">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                编辑
+                            </button>
+                            <button class="ai-action-btn use" onclick="useAIReply('aiContent${index}')">使用此回复</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                if (question) {
+                    showToast('已根据您的问题生成推荐回复');
+                }
+            }, 1000);
+        }
+
+        function editAIReply(contentId, btn) {
+            const contentEl = document.getElementById(contentId);
+            const isEditing = contentEl.contentEditable === 'true';
+
+            if (isEditing) {
+                // 保存编辑
+                contentEl.contentEditable = 'false';
+                contentEl.classList.remove('editing');
+                btn.innerHTML = `
+                    <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                    编辑
+                `;
+                showToast('已保存修改');
+            } else {
+                // 开始编辑
+                contentEl.contentEditable = 'true';
+                contentEl.classList.add('editing');
+                contentEl.focus();
+                btn.innerHTML = `
+                    <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                    完成
+                `;
+            }
+        }
+
+        function useAIReply(contentId) {
+            const contentEl = document.getElementById(contentId);
+            const messageInput = document.getElementById('messageInput');
+            const text = contentEl.textContent;
+
+            messageInput.value = text;
+            messageInput.focus();
+
+            // 自动调整输入框高度
+            messageInput.style.height = 'auto';
+            messageInput.style.height = messageInput.scrollHeight + 'px';
+
+            showToast('已填充到输入框，可直接发送或修改后发送');
+        }
+
+        // 回车键生成回复
+        document.getElementById('aiReplyInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateAIReply();
+            }
+        });
+
+        // 自动更新同步时间
+        function updateSyncTime() {
+            const syncTimeEl = document.getElementById('syncTime');
+            if (syncTimeEl) {
+                syncTimeEl.textContent = new Date().toLocaleTimeString();
+            }
+        }
+
+        // 页面加载时显示同步时间
+        updateSyncTime();
+
+        // 每30秒自动更新一次同步时间（模拟实时同步）
+        setInterval(updateSyncTime, 30000);
+
+        // Toast提示
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 模拟客户回复
+        setTimeout(() => {
+            setTimeout(() => {
+                addMessage('好的，谢谢您！我等您的资料，对比后再决定~', false);
+            }, 3000);
+        }, 1000);
+    </script>
+</body>
+</html>
